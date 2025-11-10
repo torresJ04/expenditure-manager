@@ -1,0 +1,124 @@
+{
+  "app": {
+    "name": "Gerenciador de Gastos",
+    "version": "Versão"
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "add": "Adicionar",
+    "search": "Buscar",
+    "filter": "Filtrar",
+    "close": "Fechar",
+    "confirm": "Confirmar",
+    "yes": "Sim",
+    "no": "Não",
+    "loading": "Carregando...",
+    "error": "Erro",
+    "success": "Sucesso",
+    "required": "Obrigatório",
+    "optional": "Opcional"
+  },
+  "navigation": {
+    "dashboard": "Dashboard",
+    "transactions": "Transações",
+    "creditCards": "Cartões de Crédito",
+    "bankAccounts": "Contas Bancárias",
+    "categories": "Categorias",
+    "reports": "Relatórios",
+    "settings": "Configurações"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "totalIncome": "Total de Entradas",
+    "totalExpense": "Total de Gastos",
+    "balance": "Saldo",
+    "byCategory": "Por Categoria",
+    "recentTransactions": "Transações Recentes",
+    "monthlyOverview": "Visão Mensal"
+  },
+  "transactions": {
+    "title": "Transações",
+    "addTransaction": "Adicionar Transação",
+    "editTransaction": "Editar Transação",
+    "description": "Descrição",
+    "amount": "Valor",
+    "date": "Data",
+    "category": "Categoria",
+    "type": "Tipo",
+    "paymentMethod": "Forma de Pagamento",
+    "creditCard": "Cartão de Crédito",
+    "bankAccount": "Conta Bancária",
+    "notes": "Observações",
+    "recurrenceType": "Tipo de Recorrência",
+    "single": "Única",
+    "recurring": "Recorrente",
+    "installment": "Parcelada",
+    "installments": "Parcelas",
+    "installmentNumber": "Parcela",
+    "stopRecurring": "Interromper Recorrência",
+    "income": "Entrada",
+    "expense": "Saída",
+    "methods": {
+      "credit": "Cartão de Crédito",
+      "debit": "Cartão de Débito",
+      "pix": "PIX",
+      "transfer": "Transferência",
+      "boleto": "Boleto",
+      "cash": "Dinheiro"
+    }
+  },
+  "creditCards": {
+    "title": "Cartões de Crédito",
+    "addCard": "Adicionar Cartão",
+    "editCard": "Editar Cartão",
+    "name": "Nome",
+    "color": "Cor",
+    "closingDay": "Data Fecha Fatura",
+    "dueDay": "Data Venc. Fatura",
+    "limit": "Limite",
+    "bestPurchaseDay": "Data Melhor Compra",
+    "currentBill": "Fatura Atual",
+    "availableLimit": "Limite Disponível"
+  },
+  "bankAccounts": {
+    "title": "Contas Bancárias",
+    "addAccount": "Adicionar Conta",
+    "editAccount": "Editar Conta",
+    "name": "Nome da Conta",
+    "bankName": "Nome do Banco",
+    "color": "Cor",
+    "initialBalance": "Saldo Inicial",
+    "currentBalance": "Saldo Atual"
+  },
+  "categories": {
+    "title": "Categorias",
+    "addCategory": "Adicionar Categoria",
+    "editCategory": "Editar Categoria",
+    "name": "Nome",
+    "color": "Cor",
+    "icon": "Ícone",
+    "type": "Tipo",
+    "incomeCategories": "Categorias de Entrada",
+    "expenseCategories": "Categorias de Saída"
+  },
+  "settings": {
+    "title": "Configurações",
+    "language": "Idioma",
+    "theme": "Tema",
+    "exportData": "Exportar Dados",
+    "importData": "Importar Dados",
+    "exportSuccess": "Dados exportados com sucesso",
+    "importSuccess": "Dados importados com sucesso",
+    "confirmImport": "Isso substituirá todos os dados atuais. Tem certeza?"
+  },
+  "validation": {
+    "required": "Este campo é obrigatório",
+    "invalidAmount": "Valor inválido",
+    "invalidDate": "Data inválida",
+    "invalidDay": "O dia deve estar entre 1 e 31"
+  }
+}
+

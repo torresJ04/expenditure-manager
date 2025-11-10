@@ -1,0 +1,124 @@
+{
+  "app": {
+    "name": "Expenditure Manager",
+    "version": "Version"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "search": "Search",
+    "filter": "Filter",
+    "close": "Close",
+    "confirm": "Confirm",
+    "yes": "Yes",
+    "no": "No",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "required": "Required",
+    "optional": "Optional"
+  },
+  "navigation": {
+    "dashboard": "Dashboard",
+    "transactions": "Transactions",
+    "creditCards": "Credit Cards",
+    "bankAccounts": "Bank Accounts",
+    "categories": "Categories",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "totalIncome": "Total Income",
+    "totalExpense": "Total Expenses",
+    "balance": "Balance",
+    "byCategory": "By Category",
+    "recentTransactions": "Recent Transactions",
+    "monthlyOverview": "Monthly Overview"
+  },
+  "transactions": {
+    "title": "Transactions",
+    "addTransaction": "Add Transaction",
+    "editTransaction": "Edit Transaction",
+    "description": "Description",
+    "amount": "Amount",
+    "date": "Date",
+    "category": "Category",
+    "type": "Type",
+    "paymentMethod": "Payment Method",
+    "creditCard": "Credit Card",
+    "bankAccount": "Bank Account",
+    "notes": "Notes",
+    "recurrenceType": "Recurrence Type",
+    "single": "Single",
+    "recurring": "Recurring",
+    "installment": "Installment",
+    "installments": "Installments",
+    "installmentNumber": "Installment",
+    "stopRecurring": "Stop Recurring",
+    "income": "Income",
+    "expense": "Expense",
+    "methods": {
+      "credit": "Credit Card",
+      "debit": "Debit Card",
+      "pix": "PIX",
+      "transfer": "Transfer",
+      "boleto": "Boleto",
+      "cash": "Cash"
+    }
+  },
+  "creditCards": {
+    "title": "Credit Cards",
+    "addCard": "Add Credit Card",
+    "editCard": "Edit Credit Card",
+    "name": "Name",
+    "color": "Color",
+    "closingDay": "Closing Day",
+    "dueDay": "Due Day",
+    "limit": "Limit",
+    "bestPurchaseDay": "Best Purchase Day",
+    "currentBill": "Current Bill",
+    "availableLimit": "Available Limit"
+  },
+  "bankAccounts": {
+    "title": "Bank Accounts",
+    "addAccount": "Add Bank Account",
+    "editAccount": "Edit Bank Account",
+    "name": "Account Name",
+    "bankName": "Bank Name",
+    "color": "Color",
+    "initialBalance": "Initial Balance",
+    "currentBalance": "Current Balance"
+  },
+  "categories": {
+    "title": "Categories",
+    "addCategory": "Add Category",
+    "editCategory": "Edit Category",
+    "name": "Name",
+    "color": "Color",
+    "icon": "Icon",
+    "type": "Type",
+    "incomeCategories": "Income Categories",
+    "expenseCategories": "Expense Categories"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "exportData": "Export Data",
+    "importData": "Import Data",
+    "exportSuccess": "Data exported successfully",
+    "importSuccess": "Data imported successfully",
+    "confirmImport": "This will replace all current data. Are you sure?"
+  },
+  "validation": {
+    "required": "This field is required",
+    "invalidAmount": "Invalid amount",
+    "invalidDate": "Invalid date",
+    "invalidDay": "Day must be between 1 and 31"
+  }
+}
+
