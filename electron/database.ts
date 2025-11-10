@@ -345,13 +345,13 @@ function setupIpcHandlers() {
       SELECT COALESCE(SUM(amount), 0) as total FROM transactions
       WHERE type = 'income' AND transaction_date >= ? AND transaction_date <= ?
     `, [startDate, endDate])
-    const totalIncome = incomeResult[0]?.values[0]?.[0] || 0
+    const totalIncome = Number(incomeResult[0]?.values[0]?.[0] || 0)
     
     const expenseResult = db.exec(`
       SELECT COALESCE(SUM(amount), 0) as total FROM transactions
       WHERE type = 'expense' AND transaction_date >= ? AND transaction_date <= ?
     `, [startDate, endDate])
-    const totalExpense = expenseResult[0]?.values[0]?.[0] || 0
+    const totalExpense = Number(expenseResult[0]?.values[0]?.[0] || 0)
     
     const catResult = db.exec(`
       SELECT c.name, c.color, c.icon, SUM(t.amount) as total, t.type
