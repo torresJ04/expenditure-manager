@@ -53,6 +53,7 @@ import {
 import { format } from 'date-fns'
 import { ptBR, enUS } from 'date-fns/locale'
 import { calculateInstallmentDate } from '../../utils/creditCardUtils'
+import { parseLocalDate } from '../../utils/dateUtils'
 
 interface InstallmentGroup {
   transactions: Transaction[]
@@ -489,7 +490,7 @@ export default function Transactions() {
                                 variant="outlined"
                               />
                               <Typography variant="body2">
-                                {format(new Date(transaction.transaction_date), 'PPP', { locale })}
+                                {format(parseLocalDate(transaction.transaction_date), 'PPP', { locale })}
                               </Typography>
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -559,7 +560,7 @@ export default function Transactions() {
                       </Typography>
                       <Box sx={{ display: 'flex', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
                         <Typography variant="caption" color="text.secondary">
-                          {format(new Date(transaction.transaction_date), 'PPP', { locale })}
+                          {format(parseLocalDate(transaction.transaction_date), 'PPP', { locale })}
                         </Typography>
                         {transaction.category_name && (
                           <>

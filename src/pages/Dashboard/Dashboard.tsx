@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { DashboardData } from '../../types'
 import { format } from 'date-fns'
 import { ptBR, enUS } from 'date-fns/locale'
+import { parseLocalDate } from '../../utils/dateUtils'
 
 export default function Dashboard() {
   const { t, i18n } = useTranslation()
@@ -247,7 +248,7 @@ export default function Dashboard() {
                     {transaction.description}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {format(new Date(transaction.transaction_date), 'PPP', { locale })}
+                    {format(parseLocalDate(transaction.transaction_date), 'PPP', { locale })}
                     {transaction.category_name && ` • ${transaction.category_name}`}
                   </Typography>
                 </Box>
