@@ -23,6 +23,8 @@ import {
   ToggleButtonGroup,
   Divider,
   Tooltip,
+  Collapse,
+  Alert,
 } from '@mui/material'
 import {
   Add,
@@ -35,6 +37,9 @@ import {
   CreditCard as CreditCardIcon,
   AccountBalance,
   Stop,
+  ExpandMore,
+  ExpandLess,
+  DeleteSweep,
 } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import {
@@ -48,6 +53,13 @@ import {
 import { format } from 'date-fns'
 import { ptBR, enUS } from 'date-fns/locale'
 
+interface InstallmentGroup {
+  transactions: Transaction[]
+  totalAmount: number
+  description: string
+  expanded: boolean
+}
+
 export default function Transactions() {
   const { t, i18n } = useTranslation()
   const theme = useTheme()
@@ -60,6 +72,7 @@ export default function Transactions() {
   
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
+  const [expandedGroups, setExpandedGroups] = useState<{ [key: string]: boolean }>({})
   const [formData, setFormData] = useState({
     description: '',
     amount: 0,
@@ -169,12 +182,25 @@ export default function Transactions() {
   }
 
   const handleDelete = async (id: number) => {
-    if (window.confirm(t('common.confirm'))) {
+    if (window.confirm(t('transactions.confirmDelete'))) {
       try {
         await window.electronAPI.db.deleteTransaction(id)
         loadData()
       } catch (error) {
         console.error('Error deleting transaction:', error)
+      }
+    }
+  }
+
+  const handleDeleteAllInstallments = async (transactions: Transaction[]) => {
+    if (window.confirm(t('transactions.confirmDeleteAllInstallments'))) {
+      try {
+        for (const trans of transactions) {
+          await window.electronAPI.db.deleteTransaction(trans.id)
+        }
+        loadData()
+      } catch (error) {
+        console.error('Error deleting installments:', error)
       }
     }
   }
@@ -190,6 +216,13 @@ export default function Transactions() {
     }
   }
 
+  const toggleGroupExpansion = (groupKey: string) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [groupKey]: !prev[groupKey],
+    }))
+  }
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat(i18n.language, {
       style: 'currency',
@@ -202,6 +235,43 @@ export default function Transactions() {
   }
 
   const filteredCategories = categories.filter((cat) => cat.type === formData.type)
+
+  // Group installment transactions
+  const groupedTransactions = () => {
+    const groups: { [key: string]: InstallmentGroup } = {}
+    const standalone: Transaction[] = []
+
+    transactions.forEach((trans) => {
+      if (trans.installment_number && trans.installment_total && trans.installment_total > 1) {
+        // Create a unique key for this installment group
+        // Using description, amount, and dates to group
+        const groupKey = `${trans.description}_${trans.amount}_${trans.category_id}_${trans.payment_method}`
+        
+        if (!groups[groupKey]) {
+          groups[groupKey] = {
+            transactions: [],
+            totalAmount: 0,
+            description: trans.description,
+            expanded: expandedGroups[groupKey] || false,
+          }
+        }
+        
+        groups[groupKey].transactions.push(trans)
+        groups[groupKey].totalAmount = trans.amount * trans.installment_total
+      } else {
+        standalone.push(trans)
+      }
+    })
+
+    // Sort transactions within each group by installment number
+    Object.values(groups).forEach((group) => {
+      group.transactions.sort((a, b) => (a.installment_number || 0) - (b.installment_number || 0))
+    })
+
+    return { groups, standalone }
+  }
+
+  const { groups, standalone } = groupedTransactions()
 
   return (
     <Box>
@@ -239,7 +309,183 @@ export default function Transactions() {
             </Box>
           ) : (
             <Box>
-              {transactions.map((transaction) => (
+              {/* Render Installment Groups */}
+              {Object.entries(groups).map(([groupKey, group]) => {
+                const firstTrans = group.transactions[0]
+                const isExpanded = expandedGroups[groupKey] || false
+
+                return (
+                  <Paper
+                    key={groupKey}
+                    sx={{
+                      mb: 2,
+                      borderLeft: `4px solid ${firstTrans.category_color || theme.palette.grey[300]}`,
+                    }}
+                  >
+                    {/* Group Header */}
+                    <Box
+                      sx={{
+                        p: 2,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        cursor: 'pointer',
+                        '&:hover': {
+                          backgroundColor: theme.palette.action.hover,
+                        },
+                      }}
+                      onClick={() => toggleGroupExpansion(groupKey)}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+                        <Box
+                          sx={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: 2,
+                            backgroundColor: firstTrans.category_color || theme.palette.grey[300],
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '1.5rem',
+                          }}
+                        >
+                          💳
+                        </Box>
+                        <Box sx={{ flex: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                              {group.description}
+                            </Typography>
+                            <Chip
+                              label={`${group.transactions.length}x ${t('transactions.installments')}`}
+                              size="small"
+                              color="secondary"
+                            />
+                          </Box>
+                          <Box sx={{ display: 'flex', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
+                            {firstTrans.category_name && (
+                              <Typography variant="caption" color="text.secondary">
+                                {firstTrans.category_name}
+                              </Typography>
+                            )}
+                            {firstTrans.credit_card_name && (
+                              <>
+                                <Typography variant="caption" color="text.secondary">•</Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  <CreditCardIcon sx={{ fontSize: 12, verticalAlign: 'middle', mr: 0.5 }} />
+                                  {firstTrans.credit_card_name}
+                                </Typography>
+                              </>
+                            )}
+                          </Box>
+                          <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                            <Chip
+                              label={getPaymentMethodLabel(firstTrans.payment_method)}
+                              size="small"
+                              variant="outlined"
+                            />
+                          </Box>
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ textAlign: 'right' }}>
+                          <Typography variant="body2" color="text.secondary">
+                            {formatCurrency(firstTrans.amount)} × {group.transactions.length}
+                          </Typography>
+                          <Typography
+                            variant="h5"
+                            sx={{
+                              fontWeight: 700,
+                              color:
+                                firstTrans.type === 'income'
+                                  ? theme.palette.success.main
+                                  : theme.palette.error.main,
+                            }}
+                          >
+                            {firstTrans.type === 'income' ? '+' : '-'}
+                            {formatCurrency(group.totalAmount)}
+                          </Typography>
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <Tooltip title={t('transactions.deleteAllInstallments')}>
+                            <IconButton
+                              size="small"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleDeleteAllInstallments(group.transactions)
+                              }}
+                              color="error"
+                            >
+                              <DeleteSweep fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <IconButton size="small">
+                            {isExpanded ? <ExpandLess /> : <ExpandMore />}
+                          </IconButton>
+                        </Box>
+                      </Box>
+                    </Box>
+
+                    {/* Expanded Installments */}
+                    <Collapse in={isExpanded}>
+                      <Divider />
+                      <Box sx={{ p: 2, pt: 1 }}>
+                        {group.transactions.map((transaction, idx) => (
+                          <Box
+                            key={transaction.id}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              py: 1.5,
+                              px: 2,
+                              borderRadius: 1,
+                              backgroundColor: idx % 2 === 0 ? theme.palette.action.hover : 'transparent',
+                            }}
+                          >
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+                              <Chip
+                                label={`${transaction.installment_number}/${transaction.installment_total}`}
+                                size="small"
+                                color="primary"
+                                variant="outlined"
+                              />
+                              <Typography variant="body2">
+                                {format(new Date(transaction.transaction_date), 'PPP', { locale })}
+                              </Typography>
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                              <Typography
+                                variant="h6"
+                                sx={{
+                                  fontWeight: 600,
+                                  color:
+                                    transaction.type === 'income'
+                                      ? theme.palette.success.main
+                                      : theme.palette.error.main,
+                                }}
+                              >
+                                {transaction.type === 'income' ? '+' : '-'}
+                                {formatCurrency(transaction.amount)}
+                              </Typography>
+                              <IconButton
+                                size="small"
+                                onClick={() => handleDelete(transaction.id)}
+                                color="error"
+                              >
+                                <Delete fontSize="small" />
+                              </IconButton>
+                            </Box>
+                          </Box>
+                        ))}
+                      </Box>
+                    </Collapse>
+                  </Paper>
+                )
+              })}
+
+              {/* Render Standalone Transactions */}
+              {standalone.map((transaction) => (
                 <Paper
                   key={transaction.id}
                   sx={{
@@ -319,13 +565,6 @@ export default function Transactions() {
                             variant="outlined"
                           />
                         )}
-                        {transaction.installment_number && transaction.installment_total && (
-                          <Chip
-                            label={`${transaction.installment_number}/${transaction.installment_total}`}
-                            size="small"
-                            color="secondary"
-                          />
-                        )}
                       </Box>
                     </Box>
                   </Box>
@@ -346,11 +585,9 @@ export default function Transactions() {
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                      {!transaction.installment_number && (
-                        <IconButton size="small" onClick={() => handleOpenDialog(transaction)}>
-                          <Edit fontSize="small" />
-                        </IconButton>
-                      )}
+                      <IconButton size="small" onClick={() => handleOpenDialog(transaction)}>
+                        <Edit fontSize="small" />
+                      </IconButton>
                       {transaction.recurrence_type === 'recurring' &&
                         transaction.is_recurring_active && (
                           <Tooltip title={t('transactions.stopRecurring')}>
@@ -410,34 +647,13 @@ export default function Transactions() {
               </ToggleButtonGroup>
             </Box>
 
-            <Grid container spacing={2}>
-              <Grid item xs={12} md={8}>
-                <TextField
-                  label={t('transactions.description')}
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} md={4}>
-                <TextField
-                  label={
-                    formData.recurrence_type === 'installment'
-                      ? `${t('transactions.amount')} / ${t('transactions.installments')}`
-                      : t('transactions.amount')
-                  }
-                  type="number"
-                  value={formData.amount}
-                  onChange={(e) =>
-                    setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })
-                  }
-                  fullWidth
-                  required
-                  inputProps={{ min: 0, step: 0.01 }}
-                />
-              </Grid>
-            </Grid>
+            <TextField
+              label={t('transactions.description')}
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              fullWidth
+              required
+            />
 
             <Grid container spacing={2}>
               <Grid item xs={12} md={6}>
@@ -504,20 +720,58 @@ export default function Transactions() {
               </Box>
             )}
 
-            {/* Installments */}
+            {/* Installment Fields */}
             {formData.recurrence_type === 'installment' && !editingTransaction && (
+              <Box>
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  {t('transactions.installmentHelp')}
+                </Alert>
+                <Grid container spacing={2}>
+                  <Grid item xs={12} md={6}>
+                    <TextField
+                      label={t('transactions.installmentAmount')}
+                      type="number"
+                      value={formData.amount}
+                      onChange={(e) =>
+                        setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })
+                      }
+                      fullWidth
+                      required
+                      inputProps={{ min: 0, step: 0.01 }}
+                      helperText={t('transactions.amountPerInstallment')}
+                    />
+                  </Grid>
+                  <Grid item xs={12} md={6}>
+                    <TextField
+                      label={t('transactions.numberOfInstallments')}
+                      type="number"
+                      value={formData.installment_total}
+                      onChange={(e) =>
+                        setFormData({ ...formData, installment_total: parseInt(e.target.value) || 1 })
+                      }
+                      fullWidth
+                      inputProps={{ min: 1, max: 48 }}
+                      helperText={`${t('transactions.total')}: ${formatCurrency(
+                        formData.amount * formData.installment_total
+                      )}`}
+                    />
+                  </Grid>
+                </Grid>
+              </Box>
+            )}
+
+            {/* Amount for Single/Recurring */}
+            {formData.recurrence_type !== 'installment' && (
               <TextField
-                label={t('transactions.installments')}
+                label={t('transactions.amount')}
                 type="number"
-                value={formData.installment_total}
+                value={formData.amount}
                 onChange={(e) =>
-                  setFormData({ ...formData, installment_total: parseInt(e.target.value) || 1 })
+                  setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })
                 }
                 fullWidth
-                inputProps={{ min: 1, max: 48 }}
-                helperText={`${t('transactions.amount')}: ${formatCurrency(
-                  formData.amount * formData.installment_total
-                )}`}
+                required
+                inputProps={{ min: 0, step: 0.01 }}
               />
             )}
 
@@ -628,4 +882,3 @@ export default function Transactions() {
     </Box>
   )
 }
-
