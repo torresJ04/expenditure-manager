@@ -158,7 +158,9 @@ export default function Transactions() {
         // Create new transaction(s)
         if (formData.recurrence_type === 'installment' && formData.installment_total > 1) {
           // Create multiple installment transactions
-          const baseDate = new Date(formData.transaction_date)
+          // Parse date string to avoid timezone issues
+          const [year, month, day] = formData.transaction_date.split('-').map(Number)
+          const baseDate = new Date(year, month - 1, day) // month is 0-indexed
           
           // Se for cartão de crédito, usar lógica de faturamento
           if (formData.payment_method === 'credit' && formData.credit_card_id) {
