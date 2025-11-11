@@ -52,6 +52,7 @@ import {
 } from '../../types'
 import { format } from 'date-fns'
 import { ptBR, enUS } from 'date-fns/locale'
+import { calculateInstallmentDate } from '../../utils/creditCardUtils'
 
 interface InstallmentGroup {
   transactions: Transaction[]
@@ -159,15 +160,50 @@ export default function Transactions() {
           // Create multiple installment transactions
           const baseDate = new Date(formData.transaction_date)
           
-          for (let i = 1; i <= formData.installment_total; i++) {
-            const installmentDate = new Date(baseDate)
-            installmentDate.setMonth(installmentDate.getMonth() + (i - 1))
+          // Se for cartão de crédito, usar lógica de faturamento
+          if (formData.payment_method === 'credit' && formData.credit_card_id) {
+            const selectedCard = creditCards.find(c => c.id === formData.credit_card_id)
             
-            await window.electronAPI.db.createTransaction({
-              ...formData,
-              transaction_date: format(installmentDate, 'yyyy-MM-dd'),
-              installment_number: i,
-            })
+            if (selectedCard) {
+              // Usar lógica de faturamento do cartão
+              for (let i = 0; i < formData.installment_total; i++) {
+                const installmentDate = calculateInstallmentDate(
+                  baseDate,
+                  selectedCard.closing_day,
+                  i
+                )
+                
+                await window.electronAPI.db.createTransaction({
+                  ...formData,
+                  transaction_date: format(installmentDate, 'yyyy-MM-dd'),
+                  installment_number: i + 1,
+                })
+              }
+            } else {
+              // Fallback se cartão não encontrado
+              for (let i = 1; i <= formData.installment_total; i++) {
+                const installmentDate = new Date(baseDate)
+                installmentDate.setMonth(installmentDate.getMonth() + (i - 1))
+                
+                await window.electronAPI.db.createTransaction({
+                  ...formData,
+                  transaction_date: format(installmentDate, 'yyyy-MM-dd'),
+                  installment_number: i,
+                })
+              }
+            }
+          } else {
+            // Para outros métodos de pagamento, usar lógica simples
+            for (let i = 1; i <= formData.installment_total; i++) {
+              const installmentDate = new Date(baseDate)
+              installmentDate.setMonth(installmentDate.getMonth() + (i - 1))
+              
+              await window.electronAPI.db.createTransaction({
+                ...formData,
+                transaction_date: format(installmentDate, 'yyyy-MM-dd'),
+                installment_number: i,
+              })
+            }
           }
         } else {
           // Create single or recurring transaction
@@ -726,6 +762,28 @@ export default function Transactions() {
                 <Alert severity="info" sx={{ mb: 2 }}>
                   {t('transactions.installmentHelp')}
                 </Alert>
+                {formData.payment_method === 'credit' && formData.credit_card_id > 0 && (
+                  <Alert severity="warning" sx={{ mb: 2 }}>
+                    {(() => {
+                      const card = creditCards.find(c => c.id === formData.credit_card_id)
+                      if (!card) return null
+                      
+                      const purchaseDate = new Date(formData.transaction_date)
+                      const purchaseDay = purchaseDate.getDate()
+                      const willStartNextMonth = purchaseDay > card.closing_day
+                      
+                      if (i18n.language === 'pt-BR') {
+                        return willStartNextMonth 
+                          ? `⚠️ Como a compra é após o dia ${card.closing_day} (fecha fatura), a primeira parcela entrará na fatura do próximo mês.`
+                          : `✓ A compra é antes do dia ${card.closing_day} (fecha fatura), então a primeira parcela entrará na fatura do mês atual.`
+                      } else {
+                        return willStartNextMonth
+                          ? `⚠️ Since the purchase is after day ${card.closing_day} (closing day), the first installment will be in next month's bill.`
+                          : `✓ The purchase is before day ${card.closing_day} (closing day), so the first installment will be in the current month's bill.`
+                      }
+                    })()}
+                  </Alert>
+                )}
                 <Grid container spacing={2}>
                   <Grid item xs={12} md={6}>
                     <TextField
