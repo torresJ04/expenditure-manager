@@ -12,6 +12,8 @@ import { CreditCard } from '../types'
  * - Compra em 14/07: está DEPOIS do dia 9, então entra na fatura que fecha em 09/08
  * - Primeira parcela aparece em 14/08 (não 14/07)
  * 
+ * IMPORTANTE: Preserva o DIA da compra original em todas as parcelas
+ * 
  * @param purchaseDate Data da compra original
  * @param closingDay Dia de fechamento da fatura (1-31)
  * @param installmentIndex Índice da parcela (0 para primeira, 1 para segunda, etc)
@@ -22,22 +24,41 @@ export function calculateInstallmentDate(
   closingDay: number,
   installmentIndex: number
 ): Date {
-  const result = new Date(purchaseDate)
+  // Extrair componentes da data original
+  const purchaseDay = purchaseDate.getDate()
+  const purchaseMonth = purchaseDate.getMonth()
+  const purchaseYear = purchaseDate.getFullYear()
   
-  // Dia da compra
-  const purchaseDay = result.getDate()
+  // Calcular quantos meses adicionar
+  let monthsToAdd = installmentIndex
   
   // Se a compra foi feita DEPOIS do dia de fechamento do mês atual,
   // a primeira parcela entra na próxima fatura (mês seguinte)
   if (purchaseDay > closingDay) {
-    // Adiciona 1 mês para começar do próximo ciclo
-    result.setMonth(result.getMonth() + 1)
+    monthsToAdd += 1
   }
   
-  // Adiciona os meses da parcela (0 para primeira, 1 para segunda, etc)
-  result.setMonth(result.getMonth() + installmentIndex)
+  // Calcular o novo mês e ano
+  let targetMonth = purchaseMonth + monthsToAdd
+  let targetYear = purchaseYear
   
-  return result
+  // Ajustar ano se necessário
+  while (targetMonth > 11) {
+    targetMonth -= 12
+    targetYear += 1
+  }
+  while (targetMonth < 0) {
+    targetMonth += 12
+    targetYear -= 1
+  }
+  
+  // Criar a nova data preservando o DIA original
+  // Se o dia não existir no mês de destino (ex: 31 em fevereiro),
+  // usar o último dia do mês
+  const lastDayOfMonth = new Date(targetYear, targetMonth + 1, 0).getDate()
+  const targetDay = Math.min(purchaseDay, lastDayOfMonth)
+  
+  return new Date(targetYear, targetMonth, targetDay)
 }
 
 /**
