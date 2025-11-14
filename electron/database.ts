@@ -559,8 +559,9 @@ function generateRecurringTransactions() {
       }
 
       // Calculate next occurrence
-      currentDate = calculateNextDate(currentDate, config)
-      if (!currentDate) break
+      const nextDate = calculateNextDate(currentDate, config)
+      if (!nextDate) break
+      currentDate = nextDate
     }
   }
 
