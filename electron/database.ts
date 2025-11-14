@@ -306,8 +306,9 @@ function setupIpcHandlers() {
       INSERT INTO transactions (
         description, amount, transaction_date, category_id, type, payment_method,
         credit_card_id, bank_account_id, recurrence_type, installment_number,
-        installment_total, parent_transaction_id, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        installment_total, parent_transaction_id, notes, recurrence_frequency,
+        recurrence_interval, recurrence_day_of_week, recurrence_days_of_month, recurrence_end_date
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       transaction.description,
       transaction.amount,
@@ -321,7 +322,12 @@ function setupIpcHandlers() {
       transaction.installment_number || null,
       transaction.installment_total || null,
       transaction.parent_transaction_id || null,
-      transaction.notes || null
+      transaction.notes || null,
+      transaction.recurrence_frequency || null,
+      transaction.recurrence_interval || 1,
+      transaction.recurrence_day_of_week || null,
+      transaction.recurrence_days_of_month || null,
+      transaction.recurrence_end_date || null
     ])
     
     const result = db.exec('SELECT * FROM transactions WHERE id = last_insert_rowid()')
@@ -355,6 +361,11 @@ function setupIpcHandlers() {
 
   ipcMain.handle('db:stopRecurring', (_, id) => {
     db.run('UPDATE transactions SET is_recurring_active = 0 WHERE id = ?', [id])
+  })
+
+  // Generate recurring transactions
+  ipcMain.handle('db:generateRecurringTransactions', () => {
+    return generateRecurringTransactions()
   })
 
   // Dashboard
@@ -463,6 +474,176 @@ function setupIpcHandlers() {
       ])
     })
   })
+}
+
+function generateRecurringTransactions() {
+  // Get all active recurring transactions (parent transactions only)
+  const result = db.exec(`
+    SELECT * FROM transactions
+    WHERE recurrence_type = 'recurring'
+    AND is_recurring_active = 1
+    AND parent_transaction_id IS NULL
+  `)
+  const recurringTransactions = resultToArray(result)
+
+  let generatedCount = 0
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  for (const parent of recurringTransactions) {
+    if (!parent.recurrence_frequency) continue
+
+    // Parse configuration
+    const config = {
+      frequency: parent.recurrence_frequency,
+      interval: parent.recurrence_interval || 1,
+      dayOfWeek: parent.recurrence_day_of_week,
+      daysOfMonth: parent.recurrence_days_of_month
+        ? JSON.parse(parent.recurrence_days_of_month)
+        : undefined,
+      endDate: parent.recurrence_end_date
+    }
+
+    // Get start date
+    const startDate = parseDate(parent.transaction_date)
+    
+    // Get all existing child transactions for this parent
+    const childResult = db.exec(
+      'SELECT transaction_date FROM transactions WHERE parent_transaction_id = ?',
+      [parent.id]
+    )
+    const existingDates = new Set(
+      resultToArray(childResult).map((t: any) => t.transaction_date)
+    )
+
+    // Generate occurrences from start date to today
+    let currentDate = new Date(startDate)
+    const maxIterations = 1000 // Safety limit
+
+    for (let i = 0; i < maxIterations; i++) {
+      // Check if we've reached today
+      if (currentDate > today) break
+
+      // Check end date
+      if (config.endDate) {
+        const endDate = parseDate(config.endDate)
+        if (currentDate > endDate) break
+      }
+
+      const dateString = formatDate(currentDate)
+
+      // Skip if already exists
+      if (!existingDates.has(dateString) && dateString !== parent.transaction_date) {
+        // Create child transaction
+        db.run(`
+          INSERT INTO transactions (
+            description, amount, transaction_date, category_id, type, payment_method,
+            credit_card_id, bank_account_id, recurrence_type, parent_transaction_id, notes,
+            is_recurring_active
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+          parent.description,
+          parent.amount,
+          dateString,
+          parent.category_id,
+          parent.type,
+          parent.payment_method,
+          parent.credit_card_id,
+          parent.bank_account_id,
+          'recurring',
+          parent.id,
+          parent.notes,
+          0 // Child transactions are not active (only parent controls recurrence)
+        ])
+        generatedCount++
+      }
+
+      // Calculate next occurrence
+      currentDate = calculateNextDate(currentDate, config)
+      if (!currentDate) break
+    }
+  }
+
+  return { generatedCount }
+}
+
+function parseDate(dateString: string): Date {
+  const [year, month, day] = dateString.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+function formatDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function calculateNextDate(currentDate: Date, config: any): Date | null {
+  switch (config.frequency) {
+    case 'daily':
+      return addDays(currentDate, config.interval)
+
+    case 'weekly':
+      // For weekly, we need to jump to the specific day of week
+      const targetDayOfWeek = config.dayOfWeek
+      if (targetDayOfWeek !== undefined) {
+        const nextDate = addDays(currentDate, 7 * config.interval)
+        return nextDate
+      }
+      return addDays(currentDate, 7 * config.interval)
+
+    case 'monthly':
+      if (config.daysOfMonth && config.daysOfMonth.length > 0) {
+        return calculateNextMonthlyMultiple(currentDate, config.daysOfMonth)
+      }
+      return addMonths(currentDate, config.interval)
+
+    default:
+      return null
+  }
+}
+
+function addDays(date: Date, days: number): Date {
+  const result = new Date(date)
+  result.setDate(result.getDate() + days)
+  return result
+}
+
+function addMonths(date: Date, months: number): Date {
+  const result = new Date(date)
+  const day = result.getDate()
+  result.setMonth(result.getMonth() + months)
+  
+  // Handle month overflow (e.g., Jan 31 + 1 month = Feb 28/29)
+  if (result.getDate() !== day) {
+    result.setDate(0) // Set to last day of previous month
+  }
+  
+  return result
+}
+
+function calculateNextMonthlyMultiple(currentDate: Date, daysOfMonth: number[]): Date {
+  const currentDay = currentDate.getDate()
+  const sortedDays = [...daysOfMonth].sort((a, b) => a - b)
+
+  // Find next day in current month
+  const nextDayThisMonth = sortedDays.find(day => day > currentDay)
+
+  if (nextDayThisMonth) {
+    return new Date(
+      currentDate.getFullYear(),
+      currentDate.getMonth(),
+      nextDayThisMonth
+    )
+  } else {
+    // Use first day in next month
+    const nextMonth = currentDate.getMonth() + 1
+    const nextYear = nextMonth > 11 ? currentDate.getFullYear() + 1 : currentDate.getFullYear()
+    const adjustedMonth = nextMonth > 11 ? 0 : nextMonth
+
+    return new Date(nextYear, adjustedMonth, sortedDays[0])
+  }
 }
 
 export function closeDatabase() {

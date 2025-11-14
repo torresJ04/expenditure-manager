@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     updateTransaction: (id: number, transaction: any) => ipcRenderer.invoke('db:updateTransaction', id, transaction),
     deleteTransaction: (id: number) => ipcRenderer.invoke('db:deleteTransaction', id),
     stopRecurring: (id: number) => ipcRenderer.invoke('db:stopRecurring', id),
+    generateRecurringTransactions: () => ipcRenderer.invoke('db:generateRecurringTransactions'),
     
     // Dashboard data
     getDashboardData: (year: number, month: number) => ipcRenderer.invoke('db:getDashboardData', year, month),
@@ -64,6 +65,7 @@ export interface ElectronAPI {
     updateTransaction: (id: number, transaction: any) => Promise<void>
     deleteTransaction: (id: number) => Promise<void>
     stopRecurring: (id: number) => Promise<void>
+    generateRecurringTransactions: () => Promise<{ generatedCount: number }>
     getDashboardData: (year: number, month: number) => Promise<any>
     exportData: () => Promise<any>
     importData: (data: any) => Promise<void>

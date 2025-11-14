@@ -103,6 +103,10 @@ export default function Transactions() {
 
   const loadData = async () => {
     try {
+      // Generate recurring transactions first
+      await window.electronAPI.db.generateRecurringTransactions()
+      
+      // Then load all data
       const [transData, catData, cardData, accData] = await Promise.all([
         window.electronAPI.db.getTransactions(),
         window.electronAPI.db.getCategories(),

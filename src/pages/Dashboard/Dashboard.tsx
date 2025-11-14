@@ -39,6 +39,9 @@ export default function Dashboard() {
   const loadDashboardData = async () => {
     try {
       setLoading(true)
+      // Generate recurring transactions first
+      await window.electronAPI.db.generateRecurringTransactions()
+      
       const year = currentDate.getFullYear()
       const month = currentDate.getMonth() + 1
       const data = await window.electronAPI.db.getDashboardData(year, month)

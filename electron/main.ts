@@ -36,6 +36,14 @@ app.whenReady().then(async () => {
   // Initialize database
   await setupDatabase()
   
+  // Generate recurring transactions on startup
+  setTimeout(() => {
+    // Trigger generation after a short delay to ensure DB is ready
+    if (mainWindow) {
+      mainWindow.webContents.send('generate-recurring-transactions')
+    }
+  }, 1000)
+  
   createWindow()
 
   app.on('activate', () => {
