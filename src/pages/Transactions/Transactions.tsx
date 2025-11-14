@@ -133,13 +133,19 @@ export default function Transactions() {
         recurrence_type: transaction.recurrence_type,
         installment_total: transaction.installment_total || 1,
         notes: transaction.notes || '',
+        recurrence_frequency: transaction.recurrence_frequency || 'monthly',
+        recurrence_interval: transaction.recurrence_interval || 1,
+        recurrence_day_of_week: transaction.recurrence_day_of_week || 1,
+        recurrence_days_of_month: transaction.recurrence_days_of_month || '',
+        recurrence_end_date: transaction.recurrence_end_date || '',
       })
     } else {
       setEditingTransaction(null)
+      const today = format(new Date(), 'yyyy-MM-dd')
       setFormData({
         description: '',
         amount: 0,
-        transaction_date: format(new Date(), 'yyyy-MM-dd'),
+        transaction_date: today,
         category_id: 0,
         type: 'expense',
         payment_method: 'credit',
@@ -148,6 +154,11 @@ export default function Transactions() {
         recurrence_type: 'single',
         installment_total: 1,
         notes: '',
+        recurrence_frequency: 'monthly',
+        recurrence_interval: 1,
+        recurrence_day_of_week: getDayOfWeek(today),
+        recurrence_days_of_month: String(getDayOfMonth(today)),
+        recurrence_end_date: '',
       })
     }
     setDialogOpen(true)
@@ -218,7 +229,27 @@ export default function Transactions() {
           }
         } else {
           // Create single or recurring transaction
-          await window.electronAPI.db.createTransaction(formData)
+          const transactionData: any = { ...formData }
+          
+          // For recurring transactions, save recurrence configuration
+          if (formData.recurrence_type === 'recurring') {
+            transactionData.recurrence_frequency = formData.recurrence_frequency
+            transactionData.recurrence_interval = formData.recurrence_interval
+            
+            if (formData.recurrence_frequency === 'weekly') {
+              transactionData.recurrence_day_of_week = formData.recurrence_day_of_week
+            }
+            
+            if (formData.recurrence_frequency === 'monthly') {
+              transactionData.recurrence_days_of_month = formData.recurrence_days_of_month
+            }
+            
+            if (formData.recurrence_end_date) {
+              transactionData.recurrence_end_date = formData.recurrence_end_date
+            }
+          }
+          
+          await window.electronAPI.db.createTransaction(transactionData)
         }
       }
       loadData()
@@ -764,6 +795,116 @@ export default function Transactions() {
                     {t('transactions.installment')}
                   </ToggleButton>
                 </ToggleButtonGroup>
+              </Box>
+            )}
+
+            {/* Advanced Recurring Fields */}
+            {formData.recurrence_type === 'recurring' && !editingTransaction && (
+              <Box>
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  {t('transactions.recurringHelp')}
+                </Alert>
+
+                <Grid container spacing={2}>
+                  {/* Frequency Selection */}
+                  <Grid item xs={12}>
+                    <FormControl fullWidth>
+                      <InputLabel>{t('transactions.frequency')}</InputLabel>
+                      <Select
+                        value={formData.recurrence_frequency}
+                        onChange={(e) => {
+                          const freq = e.target.value as RecurrenceFrequency
+                          setFormData({
+                            ...formData,
+                            recurrence_frequency: freq,
+                            // Auto-set defaults based on current date
+                            recurrence_day_of_week: freq === 'weekly' ? getDayOfWeek(formData.transaction_date) : formData.recurrence_day_of_week,
+                            recurrence_days_of_month: freq === 'monthly' ? String(getDayOfMonth(formData.transaction_date)) : formData.recurrence_days_of_month,
+                          })
+                        }}
+                        label={t('transactions.frequency')}
+                      >
+                        <MenuItem value="daily">{t('transactions.daily')}</MenuItem>
+                        <MenuItem value="weekly">{t('transactions.weekly')}</MenuItem>
+                        <MenuItem value="monthly">{t('transactions.monthly')}</MenuItem>
+                      </Select>
+                    </FormControl>
+                  </Grid>
+
+                  {/* Interval */}
+                  <Grid item xs={12} md={6}>
+                    <TextField
+                      label={t('transactions.interval')}
+                      type="number"
+                      value={formData.recurrence_interval}
+                      onChange={(e) =>
+                        setFormData({ ...formData, recurrence_interval: parseInt(e.target.value) || 1 })
+                      }
+                      fullWidth
+                      inputProps={{ min: 1, max: 365 }}
+                      helperText={
+                        formData.recurrence_frequency === 'daily'
+                          ? t('transactions.days')
+                          : formData.recurrence_frequency === 'weekly'
+                          ? t('transactions.weeks')
+                          : t('transactions.months')
+                      }
+                    />
+                  </Grid>
+
+                  {/* Day of Week (for weekly) */}
+                  {formData.recurrence_frequency === 'weekly' && (
+                    <Grid item xs={12} md={6}>
+                      <FormControl fullWidth>
+                        <InputLabel>{t('transactions.dayOfWeek')}</InputLabel>
+                        <Select
+                          value={formData.recurrence_day_of_week}
+                          onChange={(e) =>
+                            setFormData({ ...formData, recurrence_day_of_week: Number(e.target.value) })
+                          }
+                          label={t('transactions.dayOfWeek')}
+                        >
+                          {[0, 1, 2, 3, 4, 5, 6].map((day) => (
+                            <MenuItem key={day} value={day}>
+                              {t(`transactions.weekDays.${day}`)}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                  )}
+
+                  {/* Days of Month (for monthly multiple times) */}
+                  {formData.recurrence_frequency === 'monthly' && (
+                    <Grid item xs={12} md={6}>
+                      <TextField
+                        label={t('transactions.daysOfMonth')}
+                        value={formData.recurrence_days_of_month}
+                        onChange={(e) =>
+                          setFormData({ ...formData, recurrence_days_of_month: e.target.value })
+                        }
+                        fullWidth
+                        placeholder="1,15"
+                        helperText={t('transactions.daysOfMonthHelp')}
+                      />
+                    </Grid>
+                  )}
+
+                  {/* End Date (optional) */}
+                  <Grid item xs={12}>
+                    <TextField
+                      label={t('transactions.endDate')}
+                      type="date"
+                      value={formData.recurrence_end_date}
+                      onChange={(e) =>
+                        setFormData({ ...formData, recurrence_end_date: e.target.value })
+                      }
+                      fullWidth
+                      InputLabelProps={{ shrink: true }}
+                      helperText={t('transactions.endDateOptional')}
+                    />
+                  </Grid>
+                </Grid>
               </Box>
             )}
 
