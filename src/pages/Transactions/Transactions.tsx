@@ -54,6 +54,8 @@ import { format } from 'date-fns'
 import { ptBR, enUS } from 'date-fns/locale'
 import { calculateInstallmentDate } from '../../utils/creditCardUtils'
 import { parseLocalDate } from '../../utils/dateUtils'
+import { getDayOfWeek, getDayOfMonth } from '../../utils/recurrenceUtils'
+import type { RecurrenceFrequency } from '../../types'
 
 interface InstallmentGroup {
   transactions: Transaction[]
@@ -87,6 +89,12 @@ export default function Transactions() {
     recurrence_type: 'single' as RecurrenceType,
     installment_total: 1,
     notes: '',
+    // Advanced recurrence fields
+    recurrence_frequency: 'monthly' as RecurrenceFrequency,
+    recurrence_interval: 1,
+    recurrence_day_of_week: 1, // Monday by default
+    recurrence_days_of_month: '',
+    recurrence_end_date: '',
   })
 
   useEffect(() => {

@@ -116,6 +116,33 @@ function createTables() {
     )
   `)
 
+  // Add new columns for advanced recurrence (safe - won't delete existing data)
+  try {
+    db.run(`ALTER TABLE transactions ADD COLUMN recurrence_frequency TEXT`)
+  } catch (e) {
+    // Column already exists, ignore
+  }
+  try {
+    db.run(`ALTER TABLE transactions ADD COLUMN recurrence_interval INTEGER DEFAULT 1`)
+  } catch (e) {
+    // Column already exists, ignore
+  }
+  try {
+    db.run(`ALTER TABLE transactions ADD COLUMN recurrence_day_of_week INTEGER`)
+  } catch (e) {
+    // Column already exists, ignore
+  }
+  try {
+    db.run(`ALTER TABLE transactions ADD COLUMN recurrence_days_of_month TEXT`)
+  } catch (e) {
+    // Column already exists, ignore
+  }
+  try {
+    db.run(`ALTER TABLE transactions ADD COLUMN recurrence_end_date TEXT`)
+  } catch (e) {
+    // Column already exists, ignore
+  }
+
   // Create indexes
   db.run(`CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(transaction_date)`)
   db.run(`CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category_id)`)

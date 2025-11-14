@@ -29,6 +29,7 @@ export interface BankAccount {
 export type PaymentMethod = 'credit' | 'debit' | 'pix' | 'transfer' | 'boleto' | 'cash'
 export type RecurrenceType = 'single' | 'recurring' | 'installment'
 export type TransactionType = 'income' | 'expense'
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly'
 
 export interface Transaction {
   id: number
@@ -47,6 +48,13 @@ export interface Transaction {
   parent_transaction_id?: number
   notes?: string
   created_at?: string
+  
+  // Advanced recurrence fields
+  recurrence_frequency?: RecurrenceFrequency
+  recurrence_interval?: number // Every N days/weeks/months
+  recurrence_day_of_week?: number // 0=Sunday, 6=Saturday (for weekly)
+  recurrence_days_of_month?: string // JSON array of days like "[1,15]" (for monthly multiple times)
+  recurrence_end_date?: string // When to stop recurring
   
   // Joined fields
   category_name?: string
