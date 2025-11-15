@@ -486,12 +486,20 @@ function generateRecurringTransactions() {
   `)
   const recurringTransactions = resultToArray(result)
 
+  console.log('[Recurrence] Found', recurringTransactions.length, 'active recurring transactions')
+
   let generatedCount = 0
   const today = new Date()
   today.setHours(0, 0, 0, 0)
+  console.log('[Recurrence] Today:', formatDate(today))
 
   for (const parent of recurringTransactions) {
-    if (!parent.recurrence_frequency) continue
+    console.log('[Recurrence] Processing:', parent.description, 'ID:', parent.id)
+    
+    if (!parent.recurrence_frequency) {
+      console.log('[Recurrence] Skipping - no frequency configured')
+      continue
+    }
 
     // Parse configuration
     const config = {
@@ -504,8 +512,11 @@ function generateRecurringTransactions() {
       endDate: parent.recurrence_end_date
     }
 
+    console.log('[Recurrence] Config:', config)
+
     // Get start date
     const startDate = parseDate(parent.transaction_date)
+    console.log('[Recurrence] Start date:', formatDate(startDate))
     
     // Get all existing child transactions for this parent
     const childResult = db.exec(
@@ -515,6 +526,7 @@ function generateRecurringTransactions() {
     const existingDates = new Set(
       resultToArray(childResult).map((t: any) => t.transaction_date)
     )
+    console.log('[Recurrence] Existing child dates:', Array.from(existingDates))
 
     // Generate occurrences from start date to today
     let currentDate = new Date(startDate)
@@ -522,18 +534,26 @@ function generateRecurringTransactions() {
 
     for (let i = 0; i < maxIterations; i++) {
       // Check if we've reached today
-      if (currentDate > today) break
+      if (currentDate > today) {
+        console.log('[Recurrence] Reached future date:', formatDate(currentDate), '- stopping')
+        break
+      }
 
       // Check end date
       if (config.endDate) {
         const endDate = parseDate(config.endDate)
-        if (currentDate > endDate) break
+        if (currentDate > endDate) {
+          console.log('[Recurrence] Passed end date - stopping')
+          break
+        }
       }
 
       const dateString = formatDate(currentDate)
+      console.log('[Recurrence] Iteration', i, '- checking date:', dateString)
 
       // Skip if already exists
       if (!existingDates.has(dateString) && dateString !== parent.transaction_date) {
+        console.log('[Recurrence] Creating transaction for:', dateString)
         // Create child transaction
         db.run(`
           INSERT INTO transactions (
@@ -556,15 +576,23 @@ function generateRecurringTransactions() {
           0 // Child transactions are not active (only parent controls recurrence)
         ])
         generatedCount++
+        console.log('[Recurrence] Transaction created successfully')
+      } else {
+        console.log('[Recurrence] Skipping', dateString, '- already exists or is parent')
       }
 
       // Calculate next occurrence
       const nextDate = calculateNextDate(currentDate, config)
-      if (!nextDate) break
+      if (!nextDate) {
+        console.log('[Recurrence] No next date - stopping')
+        break
+      }
+      console.log('[Recurrence] Next date:', formatDate(nextDate))
       currentDate = nextDate
     }
   }
 
+  console.log('[Recurrence] Total generated:', generatedCount)
   return { generatedCount }
 }
 
